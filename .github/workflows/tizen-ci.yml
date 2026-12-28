@@ -6,16 +6,21 @@ on:
     paths:
       - 'apps/tizen/**'
       - 'packages/core/**'
+      - '.github/workflows/tizen-ci.yml'
   pull_request:
     branches: [main]
     paths:
       - 'apps/tizen/**'
       - 'packages/core/**'
+      - '.github/workflows/tizen-ci.yml'
 
 jobs:
   test:
     name: Test & Coverage
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Exchanged for a short-lived SonarQube Cloud token
 
     steps:
       - name: Checkout
@@ -53,12 +58,15 @@ jobs:
           name: tizen-coverage
           fail_ci_if_error: false
 
+      - name: Authenticate to SonarQube Cloud (OIDC)
+        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: SonarSource/sonarqube-auth-action@v1
+
       - name: SonarQube Scan
         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
         uses: SonarSource/sonarqube-scan-action@v7
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          projectBaseDir: apps/tizen
 
   build:
     name: Build
